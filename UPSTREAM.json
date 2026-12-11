@@ -1,0 +1,20 @@
+{
+  "sdl3": {
+    "path": "sdl3",
+    "version": "3.4.16",
+    "license": "zlib (sdl3/LICENSE.txt)",
+    "repository": "https://github.com/libsdl-org/SDL.git",
+    "tag": "release-3.4.16",
+    "local_changes": "docs/PATCHES.md, by concern; the history of this repository has each patch as its own commit",
+    "build": "CMakeLists.txt: SDL's own CMakeLists.txt with pp's defaults (static, the subsystems pp uses)"
+  },
+  "sdl3_image": {
+    "path": "sdl3_image",
+    "version": "3.2.4",
+    "license": "zlib (sdl3_image/LICENSE.txt)",
+    "repository": "https://github.com/libsdl-org/SDL_image.git",
+    "tag": "release-3.2.4",
+    "local_changes": "none; external/ codecs committed as source (only stb's PNG and JPEG and the built-in BMP are built by default)",
+    "build": "CMakeLists.txt: SDL_image's own CMakeLists.txt, stb backend"
+  }
+}

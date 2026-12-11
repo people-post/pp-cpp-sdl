@@ -16,7 +16,7 @@ rate (macOS UVC cameras can reject a duration a hair outside their range); the p
 show the rate that was actually applied.
 
 Apple API contract: [activeFormat](https://developer.apple.com/documentation/avfoundation/avcapturedevice/activeformat).
-Local patch: `third_party/sdl3/src/camera/coremedia/SDL_camera_coremedia.m` (SDL 3.4.16).
+Local patch: `sdl3/src/camera/coremedia/SDL_camera_coremedia.m` (SDL 3.4.16).
 
 ## Closing while a frame is in flight
 
@@ -29,7 +29,7 @@ filled list becomes a cycle and `SDL_AcquireCameraFrame` spins forever holding t
 `-[AVCaptureSession stopRunning]` does not wait for a delegate callback that is already running
 (measured on macOS), so nothing in CoreMedia's own close waits for callbacks either.
 
-Local patch (re-apply when bumping SDL; the list is in `third_party/UPSTREAM.json`):
+Local patch (re-apply when bumping SDL; the list is in `docs/PATCHES.md`):
 
 - Which backends take the new path: only those with `ProvidesOwnCallbackThread` (CoreMedia, Android,
   Emscripten). Backends with SDL's own camera thread (MediaFoundation, V4L2, PipeWire, dummy) keep

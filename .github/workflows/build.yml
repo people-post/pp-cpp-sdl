@@ -1,0 +1,319 @@
+name: build
+
+# Multi-platform CI for pp-cpp-sdl: SDL3 and SDL3_image with pp's patches, built and tested on Linux, Windows and
+# macOS, compiled for Android and iOS.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+# A newer push to a PR replaces its running build; pushes to main all finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: C++ formatting (clang-format 23.1.5)
+        run: |
+          pipx install clang-format==23.1.5
+          ./scripts/check_format.sh
+
+  # What a change needs built: docs alone build nothing (the format job still runs); a draft PR, or a PR that
+  # changes nothing a platform could build differently (scripts, other workflows), builds on Linux alone; a push to main
+  # and a manual run build every system.
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      build_os: ${{ steps.plan.outputs.build_os }}
+      code: ${{ steps.plan.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: dorny/paths-filter@v4
+        id: code
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          # A file counts as code when it matches every pattern, i.e. none of the docs paths.
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '!**/*.md'
+              - '!docs/**'
+              - '!LICENSE'
+      - uses: dorny/paths-filter@v4
+        id: platform
+        if: github.event_name == 'pull_request'
+        with:
+          filters: |
+            platform:
+              - 'sdl3/**'
+              - 'sdl3_image/**'
+              - 'tests/**'
+              - 'cmake/**'
+              - 'CMakeLists.txt'
+              - '.github/workflows/build.yml'
+      - name: Plan
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          CODE: ${{ steps.code.outputs.code }}
+          PLATFORM: ${{ steps.platform.outputs.platform }}
+        run: |
+          all='["ubuntu-24.04","windows-2022","macos-15"]'
+          if [ "$EVENT" = workflow_dispatch ]; then
+            os=$all
+          elif [ "$CODE" != true ]; then
+            os='[]'
+          elif [ "$EVENT" = pull_request ] && { [ "$DRAFT" = true ] || [ "$PLATFORM" != true ]; }; then
+            os='["ubuntu-24.04"]'
+          else
+            os=$all
+          fi
+          echo "build_os=$os" >> "$GITHUB_OUTPUT"
+          if [ "$os" = '[]' ]; then echo "code=false"; else echo "code=true"; fi >> "$GITHUB_OUTPUT"
+          echo "Builds on: $os"
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.build_os != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.changes.outputs.build_os) }}
+
+    # macOS runs on our Mac (the org's LocalMac runners: CI_MAC_BUILD_LABELS; hosted macos-15 when unset), except a
+    # fork PR's: its code would run on that Mac as its user.
+    runs-on: ${{ matrix.os != 'macos-15' && matrix.os || ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON(vars.CI_MAC_BUILD_LABELS || '"macos-15"') || 'macos-15') }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+
+      - name: Install Windows deps
+        if: runner.os == 'Windows'
+        run: choco install ninja --no-progress -y
+
+      - name: Install Linux deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libpng-dev zlib1g-dev \
+            libx11-dev libxext-dev libxcursor-dev libxinerama-dev \
+            libxi-dev libxrandr-dev libxfixes-dev \
+            libgl-dev \
+            libpulse-dev libasound2-dev
+
+      # The compiler cache. Our Mac keeps one on its own disk between runs (shared by the repos it builds: CCACHE_BASEDIR
+      # makes the same sources hit across them). A hosted runner restores the newest one main saved for its system and
+      # image (ccache misses everything after a compiler change), and a push to main saves a new one: a pull request's
+      # would serve only that pull request. It only speeds the build up: without ccache the job builds anyway.
+      - name: Install ccache (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ccache
+
+      - name: Install ccache (macOS)
+        if: runner.os == 'macOS'
+        run: command -v ccache >/dev/null || brew install ccache
+
+      # A pinned release kept in the Actions cache, so GitHub's release downloads are needed once per version.
+      - name: Restore ccache tool (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.tools/ccache
+          key: windows-ccache-tool-4.14.2
+
+      - name: Install ccache (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $cver = "4.14.2"
+          $dir = "${{ github.workspace }}\.tools\ccache"
+          if (-not (Test-Path "$dir\ccache.exe")) {
+            try {
+              $czip = "$env:RUNNER_TEMP\ccache.zip"
+              Invoke-WebRequest -Uri "https://github.com/ccache/ccache/releases/download/v$cver/ccache-$cver-windows-x86_64.zip" -OutFile $czip
+              Expand-Archive -Path $czip -DestinationPath "$env:RUNNER_TEMP\ccache" -Force
+              New-Item -ItemType Directory -Force -Path $dir | Out-Null
+              Copy-Item "$env:RUNNER_TEMP\ccache\ccache-$cver-windows-x86_64\*" $dir -Recurse -Force
+            } catch {
+              Write-Warning "ccache $cver could not be downloaded ($_): building without a compiler cache"
+            }
+          }
+          if (Test-Path "$dir\ccache.exe") {
+            echo $dir | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+
+      - name: Compiler cache
+        shell: bash
+        run: |
+          if [ "${{ runner.environment }}" = self-hosted ]; then
+            dir="$HOME/.cache/pp-ci-ccache"
+            max=8G
+          else
+            mkdir -p .cache/ccache
+            dir="${{ github.workspace }}/.cache/ccache"
+            max=1G
+          fi
+          mkdir -p "$dir"
+          {
+            echo "CCACHE_DIR=$dir"
+            echo "CCACHE_BASEDIR=${{ github.workspace }}"
+            echo "CCACHE_MAXSIZE=$max"
+            echo "CCACHE_COMPRESSLEVEL=5"
+            echo "PP_RUNNER_IMAGE=${ImageOS:-self-hosted}-${ImageVersion:-none}"
+          } >> "$GITHUB_ENV"
+          if command -v ccache >/dev/null; then
+            echo "CMAKE_C_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
+            echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
+          fi
+
+      - name: Restore ccache
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ runner.os }}-ccache-v1-${{ env.PP_RUNNER_IMAGE }}-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-ccache-v1-${{ env.PP_RUNNER_IMAGE }}-
+            ${{ runner.os }}-ccache-v1-
+
+      - name: Configure
+        shell: bash
+        run: |
+          generator=()
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            generator=(-G Ninja)
+          fi
+          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release \
+            -DPP_SDL_BUILD_TESTS=ON \
+            "${generator[@]}"
+
+      - name: Build SDL + its test
+        shell: bash
+        run: cmake --build build --config Release -j 2 --target pp_sdl_test
+
+      - name: Run the test
+        shell: bash
+        run: |
+          if [ "${{ runner.environment }}" = self-hosted ]; then
+            # A home of its own: on our Mac the runner is the Mac's user, whose ~/Library a test must not reach.
+            export HOME="$RUNNER_TEMP/test-home"
+            mkdir -p "$HOME"
+          fi
+          ctest --test-dir build -C Release --output-on-failure --no-tests=error
+
+      - name: ccache stats
+        if: always()
+        shell: bash
+        run: ccache --show-stats || true
+
+      - name: Save ccache (main)
+        if: always() && runner.environment == 'github-hosted' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ runner.os }}-ccache-v1-${{ env.PP_RUNNER_IMAGE }}-${{ github.run_id }}
+
+  # Android and iOS: no runner can run the tests there, but every change is compiled for both: the platform code
+  # (CoreMedia and Android camera, UIKit, the Android glue) is where most of pp's patches are.
+  # It runs whenever the full build matrix does (a ready pull request that touches the build, a push to main).
+  mobile:
+    needs: changes
+    if: contains(needs.changes.outputs.build_os, 'macos-15')
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [android, ios]
+    # iOS on our Mac (as the build job's macOS), except a fork PR's; Android on Linux with the NDK the apps use.
+    runs-on: ${{ matrix.target == 'android' && 'ubuntu-24.04' || ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON(vars.CI_MAC_BUILD_LABELS || '"macos-15"') || 'macos-15') }}
+    env:
+      NDK_VERSION: 28.0.13004108
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the NDK and Ninja (Android)
+        if: matrix.target == 'android'
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" > /dev/null
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build
+
+      - name: Install Ninja (iOS)
+        if: matrix.target == 'ios'
+        run: command -v ninja >/dev/null || brew install ninja
+
+      - name: Configure
+        shell: bash
+        run: |
+          if [ "${{ matrix.target }}" = android ]; then
+            platform=(-DCMAKE_TOOLCHAIN_FILE="$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}/build/cmake/android.toolchain.cmake"
+                      -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 -DANDROID_STL=c++_static)
+          else
+            platform=(-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0)
+          fi
+          cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release "${platform[@]}"
+
+      - name: Build SDL3 and SDL3_image
+        run: cmake --build build -j 3 --target SDL3-static SDL3_image-static
+
+  # A project outside pp that adds this repository's root after changing two defaults (docs/BUILD.md; pp-specs
+  # cpp-source-layout CS015, CS019), and one that already has another SDL3, which must be refused.
+  consumer:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build \
+            libx11-dev libxext-dev libxcursor-dev libxinerama-dev libxi-dev libxrandr-dev libxfixes-dev libgl-dev \
+            libpulse-dev libasound2-dev
+      - name: Configure, build and run the consumer (renderer on, camera off)
+        run: |
+          cmake -S cmake/consumers/basic -B build-consumer -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-consumer --target pp_sdl_consumer
+          SDL_VIDEO_DRIVER=dummy ./build-consumer/pp_sdl_consumer
+      - name: Another SDL3 in the build is refused
+        run: |
+          if cmake -S cmake/consumers/conflict -B build-conflict -G Ninja > conflict.log 2>&1; then
+            echo "::error::configure succeeded with a second SDL3 in the build"; exit 1
+          fi
+          grep -q "already has an SDL3" conflict.log
+
+  # The one check branch protection requires: every job passed or was skipped as planned. A build the changes job skips
+  # reports no check of its own (a docs-only PR builds nothing, a scripts-only one Linux alone), so branch protection
+  # asks for this one instead of each build.
+  required:
+    needs: [format, changes, build, mobile, consumer]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          CHANGES: ${{ needs.changes.result }}
+          PLANNED: ${{ needs.changes.outputs.build_os }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTS" | jq -e 'to_entries | all(.value.result == "success" or .value.result == "skipped")' >/dev/null
+          # A build was planned yet skipped: a skip passed down where none was meant.
+          if [ "$CHANGES" = success ] && [ "$PLANNED" != '[]' ] && [ "$BUILD" = skipped ]; then
+            echo "::error::a build was planned ($PLANNED) but the build job was skipped"
+            exit 1
+          fi
