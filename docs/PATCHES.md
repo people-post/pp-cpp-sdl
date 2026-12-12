@@ -28,11 +28,12 @@ Mac and an iPhone with the Pinyin keyboard.
 | Bounded iOS rear-camera zoom with progress feedback (`SDL.camera.coremedia.zoom_*` properties). | `sdl3/src/camera/coremedia/SDL_camera_coremedia.m` | 094235b | — |
 | The camera still opens when a frame duration is rejected (logged; the properties show the applied rate). | `sdl3/src/camera/coremedia/SDL_camera_coremedia.m` | 82655c6 | — |
 | Closing a camera waits for the frame in progress, and nothing is touched after destroy, on backends with their own callback thread (CoreMedia, Android, Emscripten); others keep upstream's locking. | `sdl3/src/camera/SDL_camera.c`, `SDL_syscamera.h`, `coremedia/SDL_camera_coremedia.m`, `android/SDL_camera_android.c` | 4eee0b8, 0e762f1 | yes |
+| iOS: a closing device no longer counts as open when the audio session is updated, so the session deactivates after the last SDL device closes (it stayed active). | `sdl3/src/audio/coreaudio/SDL_coreaudio.m` | 4ecb481 | yes |
+| iOS: `PP_SDL_HINT_AUDIO_SESSION_MANAGED_BY_APP` ("1": SDL never sets the AVAudioSession's category, options, preferred sample rate or active state; it keeps its interruption listeners), for an app that manages the session itself, e.g. beside a non-SDL voice-processing call, whose microphone an SDL stream's Playback category took. | `sdl3/src/audio/coreaudio/SDL_coreaudio.m`, `sdl3/include/SDL3/SDL_hints.h` | a3813ac | the problem yes; the pp-named hint, not as is |
 
-Details, lock order and how to stress it: [COREMEDIA_CAMERA.md](COREMEDIA_CAMERA.md). Checks: CI compiles every
-platform; camera open/close stress and frame-time checks run on devices.
+Camera details, lock order and how to stress it: [COREMEDIA_CAMERA.md](COREMEDIA_CAMERA.md). Checks: CI compiles every
+platform; camera open/close stress, frame-time and audio-session checks run on devices.
 
-No audio patches.
 
 ## Core and platform layer: init, events, threads, the Android activity, the iOS and macOS lifecycle
 
