@@ -421,6 +421,12 @@ static bool UpdateAudioSession(SDL_AudioDevice *device, bool open, bool allow_pl
         data.closing = open ? NULL : device;
         (void) SDL_FindPhysicalAudioDeviceByCallback(CountOpenAudioDevices, &data);
 
+        // pp: the app manages the AVAudioSession (PP_SDL_HINT_AUDIO_SESSION_MANAGED_BY_APP): SDL leaves its category,
+        // options and active state alone and only keeps its interruption listeners.
+        if (SDL_GetHintBoolean(PP_SDL_HINT_AUDIO_SESSION_MANAGED_BY_APP, false)) {
+            goto listeners;
+        }
+
         hint = SDL_GetHint(SDL_HINT_AUDIO_CATEGORY);
         if (hint) {
             if (SDL_strcasecmp(hint, "AVAudioSessionCategoryAmbient") == 0 ||
@@ -506,6 +512,7 @@ static bool UpdateAudioSession(SDL_AudioDevice *device, bool open, bool allow_pl
             session_active = false;
         }
 
+    listeners:
         if (open) {
             SDLInterruptionListener *listener = [SDLInterruptionListener new];
             listener.device = device;
@@ -909,7 +916,10 @@ static bool COREAUDIO_OpenDevice(SDL_AudioDevice *device)
     // Stop CoreAudio from doing expensive audio rate conversion
     @autoreleasepool {
         AVAudioSession *session = [AVAudioSession sharedInstance];
-        [session setPreferredSampleRate:device->spec.freq error:nil];
+        // pp: an app that manages the session sets its sample rate too (PP_SDL_HINT_AUDIO_SESSION_MANAGED_BY_APP).
+        if (!SDL_GetHintBoolean(PP_SDL_HINT_AUDIO_SESSION_MANAGED_BY_APP, false)) {
+            [session setPreferredSampleRate:device->spec.freq error:nil];
+        }
         device->spec.freq = (int)session.sampleRate;
         #ifdef SDL_PLATFORM_TVOS
         if (device->recording) {
