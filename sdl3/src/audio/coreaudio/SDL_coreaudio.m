@@ -387,12 +387,13 @@ typedef struct
 {
     int playback;
     int recording;
+    SDL_AudioDevice *closing;  // pp: the device being closed, not counted as open
 } CountOpenAudioDevicesData;
 
 static bool CountOpenAudioDevices(SDL_AudioDevice *device, void *userdata)
 {
     CountOpenAudioDevicesData *data = (CountOpenAudioDevicesData *) userdata;
-    if (device->hidden != NULL) {  // assume it's open if hidden != NULL
+    if (device != data->closing && device->hidden != NULL) {  // assume it's open if hidden != NULL
         if (device->recording) {
             data->recording++;
         } else {
@@ -416,6 +417,8 @@ static bool UpdateAudioSession(SDL_AudioDevice *device, bool open, bool allow_pl
 
         CountOpenAudioDevicesData data;
         SDL_zero(data);
+        // pp: closing, this device still has its hidden data; it must not count, or the session never deactivates.
+        data.closing = open ? NULL : device;
         (void) SDL_FindPhysicalAudioDeviceByCallback(CountOpenAudioDevices, &data);
 
         hint = SDL_GetHint(SDL_HINT_AUDIO_CATEGORY);
