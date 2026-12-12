@@ -31,6 +31,13 @@ Mac and an iPhone with the Pinyin keyboard.
 | iOS: a closing device no longer counts as open when the audio session is updated, so the session deactivates after the last SDL device closes (it stayed active). | `sdl3/src/audio/coreaudio/SDL_coreaudio.m` | 4ecb481 | yes |
 | iOS: `PP_SDL_HINT_AUDIO_SESSION_MANAGED_BY_APP` ("1": SDL never sets the AVAudioSession's category, options, preferred sample rate or active state; it keeps its interruption listeners), for an app that manages the session itself, e.g. beside a non-SDL voice-processing call, whose microphone an SDL stream's Playback category took. | `sdl3/src/audio/coreaudio/SDL_coreaudio.m`, `sdl3/include/SDL3/SDL_hints.h` | a3813ac | the problem yes; the pp-named hint, not as is |
 
+**Take the two audio-session patches together with the hint.** Before the first one, a closing device still counted as
+open, and that accident kept SDL from ever deactivating the session. An app that runs its own audio beside SDL's (a
+voice-processing call) relied on it without knowing: with the count fixed and `PP_SDL_HINT_AUDIO_SESSION_MANAGED_BY_APP`
+unset, an SDL stream that closes during the call (a ringtone, a ringback) calls `setActive:NO` under the call and stops
+its I/O. Such an app moves to this release only together with setting the hint; an app whose only audio is SDL's is
+unaffected.
+
 Camera details, lock order and how to stress it: [COREMEDIA_CAMERA.md](COREMEDIA_CAMERA.md). Checks: CI compiles every
 platform; camera open/close stress, frame-time and audio-session checks run on devices.
 
