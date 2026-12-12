@@ -113,7 +113,7 @@ jobs:
             libpng-dev zlib1g-dev \
             libx11-dev libxext-dev libxcursor-dev libxinerama-dev \
             libxi-dev libxrandr-dev libxfixes-dev \
-            libgl-dev \
+            libgl-dev libdbus-1-dev \
             libpulse-dev libasound2-dev
 
       # The compiler cache. Our Mac keeps one on its own disk between runs (shared by the repos it builds: CCACHE_BASEDIR

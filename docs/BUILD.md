@@ -31,7 +31,8 @@ What it needs and what it reads:
 - **CMake** 3.24 or newer.
 - **Languages:** C and C++ (`project()` must enable both; SDL enables Objective-C itself on Apple systems).
 - **Linux:** the X11 and OpenGL development headers while `SDL_X11` and `SDL_OPENGL` are on (configure says which
-  packages); PulseAudio and ALSA are used when found.
+  packages); PulseAudio, ALSA and D-Bus (`libdbus-1-dev`, loaded at run time; without it file dialogs fall back to
+  `zenity`) are used when found.
 - **Android and iOS:** the toolchain's usual settings (CI: NDK 28.0.13004108, arm64-v8a, android-24, `c++_static`;
   iOS arm64, 15.0). On iOS, `SDL3::SDL3` links the GameController framework.
 - **Options:** SDL's and SDL_image's own (`SDL_*`, `SDLIMAGE_*`), each a default unless set first; and
