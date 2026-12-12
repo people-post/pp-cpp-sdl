@@ -16,7 +16,7 @@ Every SDL and SDL_image option is a default a consumer may set before adding thi
 
 | On | Off |
 | --- | --- |
-| video with OpenGL (desktop GL; OpenGL ES on Android and iOS), X11 on Linux, events, threads, file dialogs, camera, audio (PulseAudio and ALSA on Linux), HIDAPI on Android | the 2D renderer, GPU, Vulkan, Wayland, PipeWire, D-Bus, IBus, joystick, haptic, sensor |
+| video with OpenGL (desktop GL; OpenGL ES on Android and iOS), X11 on Linux, events, threads, file dialogs, camera, audio (PulseAudio and ALSA on Linux), D-Bus on desktop Linux (the portal file dialog), HIDAPI on Android | the 2D renderer, GPU, Vulkan, Wayland, PipeWire, D-Bus elsewhere, IBus, joystick, haptic, sensor |
 
 SDL_image: the stb backend for PNG and JPEG, and BMP; the other formats off.
 
@@ -40,7 +40,7 @@ ctest --test-dir build --output-on-failure
 ```
 
 Linux needs the X11 and OpenGL development headers (Debian/Ubuntu: `libx11-dev libxext-dev libxcursor-dev
-libxinerama-dev libxi-dev libxrandr-dev libxfixes-dev libgl-dev`), or `SDL_X11` / `SDL_OPENGL` off. CI builds and
+libxinerama-dev libxi-dev libxrandr-dev libxfixes-dev libgl-dev`; `libdbus-1-dev` adds the portal file dialog), or `SDL_X11` / `SDL_OPENGL` off. CI builds and
 tests on Linux, Windows and macOS, compiles for Android and iOS, and builds a consumer that changes the defaults
 ([cmake/consumers/basic](cmake/consumers/basic/CMakeLists.txt)). Adding it to another project:
 [docs/BUILD.md](docs/BUILD.md).
