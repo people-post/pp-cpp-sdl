@@ -6,7 +6,8 @@ with pp's patches, built as one static library
 
 - **Targets:** `SDL3::SDL3` and `SDL3_image::SDL3_image`.
 - **Patches:** [docs/PATCHES.md](docs/PATCHES.md), grouped by concern (UI; media; core and platform), each one its own
-  commit. The fork stays thin, and fixes are offered upstream.
+  commit. The fork stays thin; patches are not offered upstream under pp's current policy, but each is kept
+  small and documented so it could be.
 - **Provenance:** [UPSTREAM.json](UPSTREAM.json).
 
 ## Defaults
