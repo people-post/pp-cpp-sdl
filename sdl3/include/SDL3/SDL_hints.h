@@ -314,6 +314,20 @@ extern "C" {
 #define SDL_HINT_AUDIO_CATEGORY "SDL_AUDIO_CATEGORY"
 
 /**
+ * pp: a variable controlling whether SDL leaves the iOS / tvOS AVAudioSession to the app.
+ *
+ * The variable can be set to the following values:
+ *
+ * - "0": SDL sets the session's category, options, preferred sample rate and active state as its devices open and
+ *   close (SDL_HINT_AUDIO_CATEGORY applies). (default)
+ * - "1": the app manages the session: SDL never sets its category, options, preferred sample rate or active state,
+ *   and only listens for its interruptions. A device opened into an inactive session is the app's to fix.
+ *
+ * This hint is pp's (pp-cpp-sdl docs/PATCHES.md), not upstream SDL's. It should be set before an audio device opens.
+ */
+#define PP_SDL_HINT_AUDIO_SESSION_MANAGED_BY_APP "PP_SDL_AUDIO_SESSION_MANAGED_BY_APP"
+
+/**
  * A variable controlling the default audio channel count.
  *
  * If the application doesn't specify the audio channel count when opening the
