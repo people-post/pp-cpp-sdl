@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(pp-cpp-sdl VERSION 1.1.1 LANGUAGES C CXX)
+project(pp-cpp-sdl VERSION 1.1.2 LANGUAGES C CXX)
 
 # pp's SDL: SDL3 and SDL3_image with pp's patches (docs/PATCHES.md), as one library (pp-specs cpp-source-layout CS022).
 # Targets: SDL3::SDL3 and SDL3_image::SDL3_image, static. Every SDL setting below is a default a consumer may set

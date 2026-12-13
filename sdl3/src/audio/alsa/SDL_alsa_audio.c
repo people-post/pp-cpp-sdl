@@ -1053,6 +1053,9 @@ static int ALSA_pcm_cfg_hw_chans_n_scan(struct ALSA_pcm_cfg_ctx *ctx, unsigned i
         // SDL channel map, it may request to change the target number of channels though.
         status = alsa_chmap_cfg(ctx);
         if (status < 0) {
+            // pp: the queries are freed here too; ALSA_OpenDevice's err_close_pcm path does not free them.
+            ALSA_snd_pcm_free_chmaps(ctx->chmap_queries);
+            ctx->chmap_queries = NULL;
             return status; // we forward the SDL error
         } else if (status == CHMAP_INSTALLED) {
             return CHANS_N_CONFIGURED; // we are finished here
@@ -1215,6 +1218,9 @@ static bool ALSA_OpenDevice(SDL_AudioDevice *device)
         ALSA_snd_pcm_nonblock(cfg_ctx.device->hidden->pcm, 0);
     }
 #endif
+    // pp: the channel-map queries are not used after configuration (the installed map was copied); free them here
+    // too, not only on the error paths.
+    ALSA_snd_pcm_free_chmaps(cfg_ctx.chmap_queries);
     return true;  // We're ready to rock and roll. :-)
 
 err_cleanup_ctx:
@@ -1572,6 +1578,7 @@ static void ALSA_DeinitializeStart(void)
         //SDL_LogInfo(SDL_LOG_CATEGORY_AUDIO, "ALSA: at shutdown, removing %s device '%s'", dev->recording ? "recording" : "playback", dev->name);
         next = dev->next;
         SDL_free(dev->name);
+        SDL_free(dev->id); // pp: every other removal frees the id too
         SDL_free(dev);
     }
     hotplug_devices = NULL;
