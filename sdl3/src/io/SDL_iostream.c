@@ -782,31 +782,40 @@ static Sint64 SDLCALL mem_size(void *userdata)
 
 static Sint64 SDLCALL mem_seek(void *userdata, Sint64 offset, SDL_IOWhence whence)
 {
+    // pp: positions are offsets from base, not pointers. An empty stream's base is NULL, and NULL + 0 (or a pointer
+    // moved out of its buffer before the clamp) is undefined behaviour.
     IOStreamMemData *iodata = (IOStreamMemData *) userdata;
-    Uint8 *newpos;
+    const Sint64 size = (Sint64)(iodata->stop - iodata->base);
+    Sint64 origin;
+    Sint64 newpos;
 
     switch (whence) {
     case SDL_IO_SEEK_SET:
-        newpos = iodata->base + offset;
+        origin = 0;
         break;
     case SDL_IO_SEEK_CUR:
-        newpos = iodata->here + offset;
+        origin = (Sint64)(iodata->here - iodata->base);
         break;
     case SDL_IO_SEEK_END:
-        newpos = iodata->stop + offset;
+        origin = size;
         break;
     default:
         SDL_SetError("Unknown value for 'whence'");
         return -1;
     }
-    if (newpos < iodata->base) {
-        newpos = iodata->base;
+    if (offset < -origin) {
+        newpos = 0;
+    } else if (offset > size - origin) {
+        newpos = size;
+    } else {
+        newpos = origin + offset;
     }
-    if (newpos > iodata->stop) {
-        newpos = iodata->stop;
+    if (newpos > 0) {
+        iodata->here = iodata->base + newpos;
+    } else {
+        iodata->here = iodata->base;
     }
-    iodata->here = newpos;
-    return (Sint64)(iodata->here - iodata->base);
+    return newpos;
 }
 
 static size_t mem_io(void *userdata, void *dst, const void *src, size_t size)
@@ -815,6 +824,9 @@ static size_t mem_io(void *userdata, void *dst, const void *src, size_t size)
     const size_t mem_available = (iodata->stop - iodata->here);
     if (size > mem_available) {
         size = mem_available;
+    }
+    if (size == 0) {
+        return 0; // pp: an empty stream's pointers are NULL: no memcpy from them, no NULL + 0
     }
     SDL_memcpy(dst, src, size);
     iodata->here += size;
