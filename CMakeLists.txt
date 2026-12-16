@@ -127,7 +127,7 @@ if(_pp_sdl_ios)
   endif()
 endif()
 
-# SDL3_image: stb for PNG and JPEG, and BMP; the other formats off. Static, like SDL3 (it picks the shared SDL3 when
+# SDL3_image: stb for PNG and JPEG, and SDL_image's built-in formats. Static, like SDL3 (it picks the shared SDL3 when
 # BUILD_SHARED_LIBS is on; set here, in this directory only).
 set(BUILD_SHARED_LIBS OFF)
 pp_sdl_default(SDLIMAGE_BACKEND_STB ON)
@@ -135,10 +135,19 @@ pp_sdl_default(SDLIMAGE_BACKEND_WIC OFF)
 if(_pp_sdl_ios)
   pp_sdl_default(SDLIMAGE_BACKEND_IMAGEIO OFF)
 endif()
-pp_sdl_default(SDLIMAGE_AVIF OFF)
-pp_sdl_default(SDLIMAGE_JXL OFF)
-pp_sdl_default(SDLIMAGE_TIF OFF)
-pp_sdl_default(SDLIMAGE_WEBP OFF)
+# This copy of SDL_image leaves out upstream's external/ codecs (UPSTREAM.json): AVIF, JPEG XL, TIFF and WebP, and the
+# libpng / libjpeg backends, are not available. A switch that asks for one stops here, by name.
+foreach(_pp_sdl_off SDLIMAGE_AVIF SDLIMAGE_JXL SDLIMAGE_TIF SDLIMAGE_WEBP SDLIMAGE_VENDORED)
+  if(DEFINED ${_pp_sdl_off} AND ${_pp_sdl_off})
+    message(FATAL_ERROR "pp-cpp-sdl: ${_pp_sdl_off} is not available: this copy of SDL_image leaves out its external/ "
+                        "codecs (AVIF, JPEG XL, TIFF, WebP, libpng, libjpeg; UPSTREAM.json). Leave it unset or OFF.")
+  endif()
+  set(${_pp_sdl_off} OFF)
+endforeach()
+if(DEFINED SDLIMAGE_BACKEND_STB AND NOT SDLIMAGE_BACKEND_STB)
+  message(FATAL_ERROR "pp-cpp-sdl: SDLIMAGE_BACKEND_STB must stay ON: PNG and JPEG are read by stb_image, and the "
+                      "libpng / libjpeg backends are left out of this copy of SDL_image (UPSTREAM.json).")
+endif()
 pp_sdl_default(SDLIMAGE_BMP ON)
 pp_sdl_default(SDLIMAGE_JPG ON)
 pp_sdl_default(SDLIMAGE_PNG ON)
