@@ -18,6 +18,7 @@
      misrepresented as being the original software.
   3. This notice may not be removed or altered from any source distribution.
 */
+/* Changed by People Post (pp-cpp-sdl): a closing device no longer counts as open (iOS), and PP_SDL_HINT_AUDIO_SESSION_MANAGED_BY_APP; see docs/PATCHES.md. */
 #include "SDL_internal.h"
 
 #ifdef SDL_AUDIO_DRIVER_COREAUDIO

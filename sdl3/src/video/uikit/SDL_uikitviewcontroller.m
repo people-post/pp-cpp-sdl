@@ -18,6 +18,7 @@
      misrepresented as being the original software.
   3. This notice may not be removed or altered from any source distribution.
 */
+/* Changed by People Post (pp-cpp-sdl): the text field's marked text is sent as SDL_EVENT_TEXT_EDITING (sendMarkedText, hasMarkedText); see docs/PATCHES.md. */
 #include "SDL_internal.h"
 
 #ifdef SDL_VIDEO_DRIVER_UIKIT

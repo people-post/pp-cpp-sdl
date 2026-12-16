@@ -18,6 +18,7 @@
      misrepresented as being the original software.
   3. This notice may not be removed or altered from any source distribution.
 */
+/* Changed by People Post (pp-cpp-sdl): closing a camera waits for the frame in progress; see docs/PATCHES.md. */
 #include "SDL_internal.h"
 
 #include "../SDL_syscamera.h"

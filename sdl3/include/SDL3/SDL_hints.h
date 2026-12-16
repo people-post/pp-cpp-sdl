@@ -18,6 +18,7 @@
      misrepresented as being the original software.
   3. This notice may not be removed or altered from any source distribution.
 */
+/* Changed by People Post (pp-cpp-sdl): adds PP_SDL_HINT_AUDIO_SESSION_MANAGED_BY_APP; see docs/PATCHES.md. */
 
 /**
  * # CategoryHints

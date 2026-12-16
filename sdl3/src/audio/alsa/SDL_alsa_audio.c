@@ -18,6 +18,7 @@
      misrepresented as being the original software.
   3. This notice may not be removed or altered from any source distribution.
 */
+/* Changed by People Post (pp-cpp-sdl): the ordered channel-map match reads within both maps, and channel-map queries and hotplug ids are freed; see docs/PATCHES.md. */
 #include "SDL_internal.h"
 
 #ifdef SDL_AUDIO_DRIVER_ALSA

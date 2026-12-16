@@ -18,6 +18,7 @@
      misrepresented as being the original software.
   3. This notice may not be removed or altered from any source distribution.
 */
+/* Changed by People Post (pp-cpp-sdl): format and frame-rate negotiation, zoom, opening when a frame duration is rejected, and closing waits for the frame in progress; see docs/PATCHES.md. */
 #include "SDL_internal.h"
 
 #ifdef SDL_CAMERA_DRIVER_COREMEDIA
