@@ -18,6 +18,7 @@
      misrepresented as being the original software.
   3. This notice may not be removed or altered from any source distribution.
 */
+/* Changed by People Post (pp-cpp-sdl): unmarkText returns early when nothing is being composed (the macOS Pinyin IME swallowed backspace); see docs/PATCHES.md. */
 #include "SDL_internal.h"
 
 #ifdef SDL_VIDEO_DRIVER_COCOA

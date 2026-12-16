@@ -18,6 +18,7 @@
      misrepresented as being the original software.
   3. This notice may not be removed or altered from any source distribution.
 */
+/* Changed by People Post (pp-cpp-sdl): memory streams form no NULL + 0 on an empty stream; see docs/PATCHES.md. */
 #include "SDL_internal.h"
 
 #if defined(SDL_PLATFORM_WINDOWS)

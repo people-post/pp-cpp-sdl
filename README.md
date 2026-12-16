@@ -10,6 +10,14 @@ with pp's patches, built as one static library
   small and documented so it could be.
 - **Provenance:** [UPSTREAM.json](UPSTREAM.json).
 
+### Third-party notices
+
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists the code from other authors that this repository carries (SDL,
+SDL_image, and what they bundle), with the licence texts a product ships beside its binary (pp-specs cpp-source-layout
+CS023). `UPSTREAM.json` lists the components; `scripts/check_third_party_notices.py`, pp-cpp-common's canonical check
+copied unchanged, keeps the two in step and runs in CI's format job. When SDL is bumped, update both, and the line
+ranges of licence texts quoted from headers.
+
 ## Defaults
 
 Every SDL and SDL_image option is a default a consumer may set before adding this repository (CS015). pp's defaults:
@@ -18,7 +26,10 @@ Every SDL and SDL_image option is a default a consumer may set before adding thi
 | --- | --- |
 | video with OpenGL (desktop GL; OpenGL ES on Android and iOS), X11 on Linux, events, threads, file dialogs, camera, audio (PulseAudio and ALSA on Linux), D-Bus on desktop Linux (the portal file dialog), HIDAPI on Android | the 2D renderer, GPU, Vulkan, Wayland, PipeWire, D-Bus elsewhere, IBus, joystick, haptic, sensor |
 
-SDL_image: the stb backend for PNG and JPEG, and BMP; the other formats off.
+SDL_image: the stb backend for PNG and JPEG, and SDL_image's built-in formats (BMP, GIF, LBM, PCX, PNM, QOI, SVG,
+TGA, XCF, XPM, XV). This copy leaves out SDL_image's `external/` codec libraries (`UPSTREAM.json`): AVIF, JPEG XL,
+TIFF and WebP, and the libpng and libjpeg backends, are not available, and configure stops if one of their switches is
+set.
 
 For example, a project that draws with SDL's renderer and needs no camera:
 
