@@ -1,20 +1,163 @@
 {
   "sdl3": {
+    "name": "SDL",
     "path": "sdl3",
     "version": "3.4.16",
-    "license": "zlib (sdl3/LICENSE.txt)",
+    "spdx": "Zlib",
+    "shipped": true,
+    "licence_files": ["sdl3/LICENSE.txt"],
     "repository": "https://github.com/libsdl-org/SDL.git",
     "tag": "release-3.4.16",
-    "local_changes": "docs/PATCHES.md, by concern; the history of this repository has each patch as its own commit",
+    "local_changes": "docs/PATCHES.md, by concern; the history of this repository has each patch as its own commit, and each changed file says so under its licence header",
     "build": "CMakeLists.txt: SDL's own CMakeLists.txt with pp's defaults (static, the subsystems pp uses)"
   },
   "sdl3_image": {
+    "name": "SDL_image",
     "path": "sdl3_image",
     "version": "3.2.4",
-    "license": "zlib (sdl3_image/LICENSE.txt)",
+    "spdx": "Zlib",
+    "shipped": true,
+    "licence_files": ["sdl3_image/LICENSE.txt"],
     "repository": "https://github.com/libsdl-org/SDL_image.git",
     "tag": "release-3.2.4",
-    "local_changes": "none; external/ codecs committed as source (only stb's PNG and JPEG and the built-in BMP are built by default)",
+    "left_out": "external/ (aom, dav1d, jpeg, libavif, libjxl, libpng, libtiff, libwebp, zlib and their own bundled dependencies, with the download scripts), VisualC/ and Xcode/, of SDL_image 3.2.4; CMakeLists.txt pins the switches that would need them (SDLIMAGE_AVIF, _JXL, _TIF, _WEBP, _VENDORED) off and stops with an error if one is set",
+    "local_changes": "docs/PATCHES.md: the bundled tiny_jpeg.h and miniz.h; SDL_image's own sources and licence file are as they came",
     "build": "CMakeLists.txt: SDL_image's own CMakeLists.txt, stb backend"
+  },
+  "sdl3_khronos": {
+    "name": "Khronos API headers (in SDL)",
+    "path": [
+      "sdl3/src/video/khronos",
+      "sdl3/include/SDL3/SDL_opengl_glext.h",
+      "sdl3/include/SDL3/SDL_opengles2_gl2.h",
+      "sdl3/include/SDL3/SDL_opengles2_gl2ext.h",
+      "sdl3/include/SDL3/SDL_opengles2_gl2platform.h",
+      "sdl3/include/SDL3/SDL_opengles2_khrplatform.h",
+      "sdl3/include/SDL3/SDL_egl.h"
+    ],
+    "version": "as SDL 3.4.16 carries them",
+    "spdx": "MIT AND Apache-2.0 AND MIT-Khronos-old",
+    "shipped": true,
+    "licence_files": ["docs/KHRONOS_LICENSE.txt", "sdl3/include/SDL3/SDL_opengles2_khrplatform.h:5-24"]
+  },
+  "sdl3_mesa_gl": {
+    "name": "Mesa gl.h (in SDL_opengl.h)",
+    "path": "sdl3/include/SDL3/SDL_opengl.h",
+    "version": "as SDL 3.4.16 carries it",
+    "spdx": "MIT",
+    "shipped": true,
+    "licence_files": ["sdl3/include/SDL3/SDL_opengl.h:39-58"]
+  },
+  "sdl3_libm": {
+    "name": "libm (FDLIBM, in SDL)",
+    "path": "sdl3/src/libm",
+    "version": "as SDL 3.4.16 carries it",
+    "spdx": "SunPro",
+    "shipped": true,
+    "licence_files": ["sdl3/src/libm/e_atan2.c:3-10"]
+  },
+  "sdl3_yuv2rgb": {
+    "name": "yuv2rgb (in SDL)",
+    "path": "sdl3/src/video/yuv2rgb",
+    "version": "as SDL 3.4.16 carries it",
+    "spdx": "BSD-3-Clause",
+    "shipped": true,
+    "licence_files": ["sdl3/src/video/yuv2rgb/LICENSE"]
+  },
+  "sdl3_stb_image": {
+    "name": "stb_image (in SDL)",
+    "path": "sdl3/src/video/stb_image.h",
+    "version": "2.30",
+    "spdx": "MIT",
+    "shipped": true,
+    "licence_files": ["sdl3/src/video/stb_image.h:8231-8269"]
+  },
+  "sdl3_miniz": {
+    "name": "miniz (in SDL)",
+    "path": "sdl3/src/video/miniz.h",
+    "version": "1.15",
+    "spdx": "Unlicense",
+    "shipped": true,
+    "licence_files": ["sdl3/src/video/miniz.h:5075-5098"]
+  },
+  "sdl3_xdg_user_dirs": {
+    "name": "xdg-user-dirs lookup (in SDL)",
+    "path": "sdl3/src/filesystem/unix/SDL_sysfilesystem.c",
+    "version": "as SDL 3.4.16 carries it",
+    "spdx": "MIT",
+    "shipped": true,
+    "licence_files": ["sdl3/src/filesystem/unix/SDL_sysfilesystem.c:343-363"]
+  },
+  "sdl3_imkstoucs": {
+    "name": "imKStoUCS (from libX11, in SDL)",
+    "path": ["sdl3/src/events/imKStoUCS.c", "sdl3/src/events/imKStoUCS.h"],
+    "version": "as SDL 3.4.16 carries it",
+    "spdx": "MIT",
+    "shipped": true,
+    "licence_files": ["sdl3/src/events/imKStoUCS.c:2-24"]
+  },
+  "sdl3_edid": {
+    "name": "EDID parser (in SDL)",
+    "path": ["sdl3/src/video/x11/edid-parse.c", "sdl3/src/video/x11/edid.h"],
+    "version": "as SDL 3.4.16 carries it",
+    "spdx": "MIT",
+    "shipped": true,
+    "licence_files": ["sdl3/src/video/x11/edid-parse.c:2-20"]
+  },
+  "sdl3_xsettings": {
+    "name": "XSETTINGS client (in SDL)",
+    "path": ["sdl3/src/video/x11/xsettings-client.c", "sdl3/src/video/x11/xsettings-client.h"],
+    "version": "as SDL 3.4.16 carries it",
+    "spdx": "HPND-sell-variant",
+    "shipped": true,
+    "licence_files": ["sdl3/src/video/x11/xsettings-client.c:2-23"]
+  },
+  "sdl3_hidapi": {
+    "name": "HIDAPI (in SDL)",
+    "path": ["sdl3/src/hidapi", "sdl3/include/SDL3/SDL_hidapi.h"],
+    "version": "0.14.0",
+    "spdx": "LicenseRef-HIDAPI",
+    "shipped": true,
+    "licence_files": ["sdl3/src/hidapi/LICENSE.txt", "sdl3/src/hidapi/LICENSE-orig.txt"]
+  },
+  "sdl3_image_stb_image": {
+    "name": "stb_image (in SDL_image)",
+    "path": "sdl3_image/src/stb_image.h",
+    "version": "2.30",
+    "spdx": "MIT",
+    "shipped": true,
+    "licence_files": ["sdl3_image/src/stb_image.h:8143-8181"]
+  },
+  "sdl3_image_miniz": {
+    "name": "miniz (in SDL_image)",
+    "path": "sdl3_image/src/miniz.h",
+    "version": "1.15",
+    "spdx": "Unlicense",
+    "shipped": true,
+    "licence_files": ["sdl3_image/src/miniz.h:5031-5054"]
+  },
+  "sdl3_image_tiny_jpeg": {
+    "name": "tiny_jpeg (in SDL_image)",
+    "path": "sdl3_image/src/tiny_jpeg.h",
+    "version": "as SDL_image 3.2.4 carries it",
+    "spdx": "LicenseRef-tiny-jpeg-public-domain",
+    "shipped": true,
+    "licence_files": ["sdl3_image/src/tiny_jpeg.h:26-30"]
+  },
+  "sdl3_image_qoi": {
+    "name": "QOI (in SDL_image)",
+    "path": "sdl3_image/src/qoi.h",
+    "version": "as SDL_image 3.2.4 carries it",
+    "spdx": "MIT",
+    "shipped": true,
+    "licence_files": ["sdl3_image/src/qoi.h:8-26"]
+  },
+  "sdl3_image_nanosvg": {
+    "name": "NanoSVG (in SDL_image)",
+    "path": ["sdl3_image/src/nanosvg.h", "sdl3_image/src/nanosvgrast.h"],
+    "version": "as SDL_image 3.2.4 carries it",
+    "spdx": "Zlib",
+    "shipped": true,
+    "licence_files": ["sdl3_image/src/nanosvg.h:2-25", "sdl3_image/src/nanosvgrast.h:2-21"]
   }
 }

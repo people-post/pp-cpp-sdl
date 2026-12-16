@@ -6,6 +6,10 @@ commit in this repository's history. Keep the fork thin: a patch is small and do
 patches upstream under its current policy (pp-specs cpp-source-layout CS022, amended); each is kept so that it could
 be offered if that changes.
 When SDL is bumped, each patch is re-applied (or dropped, once upstream has it) and this list is updated.
+Each changed SDL file also says so in one line under its licence header (`Changed by People Post (pp-cpp-sdl): …`),
+as SDL's zlib licence asks of altered sources; the bundled `tiny_jpeg.h` (public domain) and `miniz.h` (Unlicense) ask
+for no such line and keep SDL_image's copy as it came apart from the patches below. SDL_image's `external/`,
+`VisualC/` and `Xcode/` are left out of this copy (`UPSTREAM.json`).
 
 The patches are grouped by concern. Each concern keeps its own list and its own checks; a change to the core and
 platform layer is reviewed for both other concerns.

@@ -19,13 +19,15 @@ Nothing pinned. Linux needs the X11 and OpenGL development headers (README, "Bui
 - [docs/PATCHES.md](docs/PATCHES.md): every patch, by concern, with its commit; read it before changing SDL code.
 - [docs/BUILD.md](docs/BUILD.md): adding it to another project. [docs/COREMEDIA_CAMERA.md](docs/COREMEDIA_CAMERA.md):
   the Apple camera driver's patches in detail.
-- [UPSTREAM.json](UPSTREAM.json): the upstream versions.
+- [UPSTREAM.json](UPSTREAM.json): the upstream versions and the third-party components.
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): every third-party component, its licence and its licence text.
 
 ## Build, test and checks
 
 ```bash
 cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure
 ./scripts/check_format.sh          # clang-format 23.1.5; only this repository's own sources
+python3 scripts/check_third_party_notices.py   # THIRD_PARTY_NOTICES.md matches UPSTREAM.json and the licence files
 ```
 
 CI builds and tests on Linux, Windows and macOS, compiles for Android and iOS, runs `pp_sdl_test` under ASan and
@@ -35,7 +37,11 @@ UBSan, and builds `cmake/consumers/basic` (another project that changes the defa
 ## Rules here
 
 - **Keep the fork thin.** A patch is small, is its own commit, and gets a row in `docs/PATCHES.md` with that commit
-  and the reason. New patches mark their changed lines with a `pp:` comment. Nothing is offered upstream.
+  and the reason. New patches mark their changed lines with a `pp:` comment, and a changed SDL file says so in a
+  line under its licence header (the zlib licence asks altered sources to be marked). Nothing is offered upstream.
+- **Third-party notices stay true.** A new or bumped component gets its `UPSTREAM.json` entry and its section in
+  `THIRD_PARTY_NOTICES.md`; the check fails until both match. A licence choice or an unclear obligation is not decided
+  here: ask. Upstream copyright lines are never edited.
 - **Patches are grouped by concern** (UI; media: camera and audio; core and platform). A core or platform patch is
   reviewed for the other two concerns.
 - **One SDL3 per build.** Configure stops if another SDL3 is already there, since it would lack the patches.
@@ -52,5 +58,5 @@ UBSan, and builds `cmake/consumers/basic` (another project that changes the defa
 | Patch SDL | the file under `sdl3/` or `sdl3_image/`, a row in `docs/PATCHES.md` |
 | Change a default option | `CMakeLists.txt`, README "Defaults" |
 | Extend the test | `tests/sdl_test.c` |
-| Update SDL | `UPSTREAM.json`, reapply each patch in `docs/PATCHES.md` |
+| Update SDL | `UPSTREAM.json`, reapply each patch in `docs/PATCHES.md`, `THIRD_PARTY_NOTICES.md` (line ranges too) |
 | Release | README: version bump last, tag the green merge commit |
