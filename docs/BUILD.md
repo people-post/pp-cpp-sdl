@@ -21,7 +21,7 @@ include(FetchContent)
 set(SDL_RENDER ON)            # optional: pp's defaults are in the README
 FetchContent_Declare(pp_cpp_sdl
   GIT_REPOSITORY https://github.com/people-post/pp-cpp-sdl.git
-  GIT_TAG v1.1.2)
+  GIT_TAG v1.1.3)
 FetchContent_MakeAvailable(pp_cpp_sdl)
 target_link_libraries(your_target PRIVATE SDL3_image::SDL3_image SDL3::SDL3)
 ```
